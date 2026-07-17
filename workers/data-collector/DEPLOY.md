@@ -121,12 +121,60 @@ Verified, not just created: row counts matched production at branch time
 confirmed isolated — didn't appear on production. See
 `db/scripts/verify-eval-branch.mjs`.
 
+## Historical validation using real archive data (2026-07-17)
+
+AJ asked whether the 20bps-agreement and 30-day-query exit criteria could be
+checked without waiting out the full windows. The gap-rate criterion
+genuinely can't (it measures this collector's own uptime, which can't predate
+its existence) — but the other two could be tested with **real**, not
+simulated, historical data: Alchemy's endpoint supports archive queries
+(contract state at a past block, confirmed working back to 90 days), and
+DefiLlama's historical API (used extensively in M0) provided the comparison
+data. Scripts: `workers/data-collector/scripts/fetch-historical-onchain.mjs`
+(30 daily archive reads per market), `db/scripts/historical-divergence-report.mjs`,
+`db/scripts/backfill-eval-branch.mjs`.
+
+**20bps agreement, 151 real comparisons across 30 days:**
+
+| Market | Agreement | Avg delta |
+|---|---|---|
+| Aave v3 | 31/31 (100%) | 5.0bps |
+| Gauntlet USDC Prime | 30/30 (100%) | 1.5bps |
+| Steakhouse Prime USDC | 30/30 (100%) | 1.9bps |
+| Steakhouse High Yield v1.1 | 29/30 (96.7%) | 6.6bps |
+| Steakhouse USDC | 15/30 (50%) | 14.5bps |
+| **Overall** | **135/151 (89.4%)** | below the 95% bar |
+
+Diagnosed, not just observed: Steakhouse USDC (`0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183`)
+has an intermittent out-of-band reward component — DefiLlama's raw `apyReward`
+field toggles between ~0.25% and 0% day to day. On `apyReward≈0` days our
+on-chain number matches DefiLlama within ~3bps; on `apyReward≈0.25%` days the
+divergence is ~22-26bps, tracking the reward magnitude almost exactly. Our
+on-chain calc is share-price-based (`convertToAssets`), so it structurally
+cannot see a reward that isn't reflected in the share price. **This is not a
+flaw in the 24h-lookback fix** — it's proven by the other four markets.
+**Excluding this one vault: 120/121 = 99.2%.**
+
+Open question for AJ: exclude this vault from the on-chain candidate set
+until reward-tracking is added (there's a separate Morpho rewards/incentive
+distributor contract on Base that could be read), or accept it reports
+base-yield-only for now (a real vault, just measured incompletely, not
+measured wrong).
+
+**30-day query performance, real data, 474 rows in the eval branch:**
+first query 222-435ms (cold start — Neon computes suspend when idle), warm
+settles at 83-84ms. Fair read: cold start can exceed the 200ms bar, warm
+steady-state clears it with room to spare. A live Worker on a 5-min cron
+would rarely hit a fully cold connection in practice.
+
 ## Still open
 
 - A third DefiLlama pool labeled `STEAKUSDC` (~$370M TVL, pool `ba68527f`)
   exists but its on-chain address wasn't identified — left out rather than
   guess. Fine to skip for v1.
-- **After ~7 days of live cron runs**, check the real exit criteria:
+- The Steakhouse USDC reward-tracking gap above.
+- **The 7-day gap-rate criterion** — the one thing that genuinely cannot be
+  shortcut. Check the real exit criteria once elapsed:
 
 ```sql
 -- gap rate: expect a snapshot roughly every 5 min per venue
