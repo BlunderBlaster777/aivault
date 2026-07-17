@@ -1,0 +1,7 @@
+{
+  "name": "aidefimanager",
+  "private": true,
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck"
+  }
+}

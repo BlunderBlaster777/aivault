@@ -1,0 +1,13 @@
+name = "data-collector"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+account_id = "1c84430aadefdcacc225e524af5b2e21"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+CHAIN_ID = "8453"
+
+# secrets (wrangler secret put): DATABASE_URL, BASE_RPC_URL
+# optional secret: AAVE_GOVERNANCE_RSS_URL (defaults to https://governance.aave.com/latest.rss)

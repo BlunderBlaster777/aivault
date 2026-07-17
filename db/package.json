@@ -1,0 +1,19 @@
+{
+  "name": "@aidefimanager/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/client.js",
+  "types": "dist/client.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aidefimanager/shared": "workspace:*",
+    "@neondatabase/serverless": "^0.10.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
